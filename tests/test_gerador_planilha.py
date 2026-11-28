@@ -49,10 +49,11 @@ def test_coluna_data_preta_em_todas_as_linhas_com_data(tmp_path):
             assert celula.font.color.rgb == "FFFFFFFF"
 
 
-def test_contatos_preto_com_letras_brancas(tmp_path):
-    """Rótulos, nomes e telefones devem ter fundo preto e letras brancas."""
+def test_contatos_com_cor_do_diacono(tmp_path):
+    """Nomes e telefones devem usar a mesma cor do diácono na escala."""
     gerador = GeradorPlanilha(_escala(), 2027, DIACONOS, seed=1)
-    gerador.gerar_planilha(str(tmp_path / "escala.xlsx"))
+    arquivo = tmp_path / "escala.xlsx"
+    gerador.gerar_planilha(str(arquivo))
 
     ws = gerador.wb["Janeiro a Março"]
 
@@ -61,15 +62,40 @@ def test_contatos_preto_com_letras_brancas(tmp_path):
     assert ws["G21"].value == "João"
     assert ws["I21"].value == "19 99999-9999"
 
-    for endereco in ("G20", "I20", "G21", "I21", "G22", "I22"):
+    for endereco in ("G20", "H20", "I20"):
         celula = ws[endereco]
         assert celula.fill.patternType == "solid"
         assert celula.fill.fgColor.rgb == "FF000000"
         assert celula.font.color.rgb == "FFFFFFFF"
 
+    cores = {
+        "G21": gerador._cores_diaconos["João"],
+        "H21": gerador._cores_diaconos["João"],
+        "I21": gerador._cores_diaconos["João"],
+        "G22": gerador._cores_diaconos["Maria"],
+        "H22": gerador._cores_diaconos["Maria"],
+        "I22": gerador._cores_diaconos["Maria"],
+    }
+    for endereco, cor in cores.items():
+        celula = ws[endereco]
+        assert celula.fill.patternType == "solid"
+        assert celula.fill.fgColor.rgb == f"00{cor}"
+        assert celula.font.color.rgb == "FF000000"
+
     # As células ancoradas das regiões mescladas devem manter o estilo ao salvar
-    arquivo = tmp_path / "escala.xlsx"
     ws_salvo = load_workbook(str(arquivo))["Janeiro a Março"]
-    for endereco in ("G20", "I20", "G21", "I21"):
-        assert ws_salvo[endereco].fill.fgColor.rgb == "FF000000"
-        assert ws_salvo[endereco].font.color.rgb == "FFFFFFFF"
+    for endereco in ("G21", "I21", "G22", "I22"):
+        assert ws_salvo[endereco].fill.fgColor.rgb == f"00{cores[endereco]}"
+        assert ws_salvo[endereco].font.color.rgb == "FF000000"
+
+
+def test_contato_sem_cor_na_escala_mantem_fundo_preto(tmp_path):
+    """Diáconos sem cor mapeada mantêm o fundo preto com letras brancas."""
+    diaconos = DIACONOS + [("Sem Escala", "19 99999-9997")]
+    gerador = GeradorPlanilha(_escala(), 2027, diaconos, seed=1)
+    gerador.gerar_planilha(str(tmp_path / "escala.xlsx"))
+
+    celula = gerador.wb["Janeiro a Março"]["G23"]
+    assert celula.value == "Sem Escala"
+    assert celula.fill.fgColor.rgb == "FF000000"
+    assert celula.font.color.rgb == "FFFFFFFF"

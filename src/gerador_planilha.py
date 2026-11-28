@@ -411,7 +411,9 @@ class GeradorPlanilha:
     def _adicionar_contato_responsavel(self, ws):
         """
         Adiciona informação de contato do responsável.
-        Distribui os diáconos em duas colunas: Nome | Telefone, em blocos verticais e "quebra" para direita quando atinge o limite de linhas
+        Distribui os diáconos em duas colunas: Nome | Telefone, em blocos verticais e "quebra" para direita quando atinge o limite de linhas.
+        Cada diácono recebe a mesma cor usada na escala; diáconos sem cor
+        mapeada mantêm o fundo preto com letras brancas.
         """
         column_start = 7
         max_rows = 20
@@ -447,12 +449,23 @@ class GeradorPlanilha:
         cell.alignment = alignment_name
         cell.fill = background_title
 
-        # Nomes e telefones também com fundo preto e letras brancas
+        # Nomes e telefones com a cor do diácono na escala
         for idx, nome in enumerate(self.lista_diaconos_contatos.keys()):
             bloco = idx // max_rows
             pos = idx % max_rows
             row = 21 + pos
             column = column_start + 3 * bloco
+
+            cor = self._cores_diaconos.get(nome.strip())
+            if cor:
+                fill_nome = PatternFill(
+                    start_color=cor, end_color=cor, fill_type="solid"
+                )
+                font_nome = Font(bold=True, size=10, color="FF000000")
+            else:
+                fill_nome = background_title
+                font_nome = font_name
+
             ws.cell(row=row, column=column, value=nome)
             ws.cell(
                 row=row, column=column + 2, value=self.lista_diaconos_contatos[nome]
@@ -462,10 +475,10 @@ class GeradorPlanilha:
             )
             for col in (column, column + 1, column + 2):
                 cell = ws.cell(row=row, column=col)
-                cell.font = font_name
+                cell.font = font_nome
                 cell.border = border_name
                 cell.alignment = alignment_name
-                cell.fill = background_title
+                cell.fill = fill_nome
 
     def _criar_sheet_trimestre(
         self,
