@@ -23,7 +23,7 @@ def main() -> None:
     caminho = _caminho_lista()
     diaconos = carregar_diaconos(caminho)
 
-    ano = 2026
+    ano = 2027
     print(f"\nLista carregada de: {caminho}")
     print(f"Gerando escala para o ano {ano}...")
     print(f"Diáconos disponíveis: {', '.join([nome for nome, _ in diaconos])}\n")
@@ -51,7 +51,7 @@ def main_many_sheets():
     diaconos = carregar_diaconos(caminho)
     print(f"Lista carregada de: {caminho}")
 
-    ano = 2026
+    ano = 2027
     seeds = random.sample(range(1, 1_000_000), 10)
     for n, seed in enumerate(seeds):
         gerador = GeradorEscalaDiaconos(diaconos, seed=seed)

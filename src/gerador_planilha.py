@@ -168,17 +168,17 @@ class GeradorPlanilha:
     # Mapeamento de meses para colunas iniciais
     MAPA_COLUNAS_MESES = {
         "Janeiro": 1,  # A
-        "Fevereiro": 6,  # G
-        "Março": 11,  # M
+        "Fevereiro": 6,  # F
+        "Março": 11,  # K
         "Abril": 1,  # A
-        "Maio": 6,  # G
-        "Junho": 11,  # M
+        "Maio": 6,  # F
+        "Junho": 11,  # K
         "Julho": 1,  # A
-        "Agosto": 6,  # G
-        "Setembro": 11,  # M
+        "Agosto": 6,  # F
+        "Setembro": 11,  # K
         "Outubro": 1,  # A
-        "Novembro": 6,  # G
-        "Dezembro": 11,  # M
+        "Novembro": 6,  # F
+        "Dezembro": 11,  # K
     }
 
     def _obter_coluna_mes(self, nome_mes: str) -> int:
@@ -189,7 +189,7 @@ class GeradorPlanilha:
             nome_mes: Nome do mês (ex: "Janeiro", "Fevereiro")
 
         Returns:
-            Número da coluna (1=A, 7=G, 13=M, etc.)
+            Número da coluna (1=A, 6=F, 11=K, etc.)
         """
         return self.MAPA_COLUNAS_MESES.get(nome_mes, 1)
 
@@ -248,15 +248,12 @@ class GeradorPlanilha:
             row: Número da linha do cabeçalho
             coluna_inicial: Coluna inicial do mês
         """
-        # Estilo do cabeçalho
+        # Estilo do cabeçalho: fundo preto com letras brancas
         header_fill = PatternFill(
-            start_color="808080", end_color="808080", fill_type="solid"
+            start_color="FF000000", end_color="FF000000", fill_type="solid"
         )
-        header_font = Font(bold=True, color="FFFFFF", size=8)
+        header_font = Font(bold=True, color="FFFFFFFF", size=8)
         header_alignment = Alignment(horizontal="center", vertical="center")
-        background_fill = PatternFill(
-            start_color="000000", end_color="000000", fill_type="solid"
-        )
 
         # Bordas
         thin_border = Border(
@@ -283,7 +280,6 @@ class GeradorPlanilha:
             cell.font = header_font
             cell.alignment = header_alignment
             cell.border = thin_border
-            cell.fill = background_fill
             ws.column_dimensions[get_column_letter(col_idx)].width = largura
             ws.row_dimensions[row].height = altura
 
@@ -333,12 +329,12 @@ class GeradorPlanilha:
             top=Side(style="thin"),
             bottom=Side(style="thin"),
         )
-        data_font = Font(bold=True, color="000000", size=10)
+        data_font = Font(bold=True, color="FF000000", size=10)
         alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
         col_data_fill = PatternFill(
-            start_color="000000", end_color="000000", fill_type="solid"
+            start_color="FF000000", end_color="FF000000", fill_type="solid"
         )
-        col_data_font = Font(bold=True, color="FFFFFF", size=10)
+        col_data_font = Font(bold=True, color="FFFFFFFF", size=10)
 
         for offset in range(5):
             col = coluna_inicial + offset
@@ -405,10 +401,10 @@ class GeradorPlanilha:
             horizontal="left", vertical="center", wrap_text=True
         )
         ws.cell(row=row, column=1, value=information_text).font = Font(
-            bold=True, size=12, color="FFFFFF"
+            bold=True, size=12, color="FFFFFFFF"
         )
         ws.cell(row=row, column=1).fill = PatternFill(
-            start_color="000000", end_color="000000", fill_type="solid"
+            start_color="FF000000", end_color="FF000000", fill_type="solid"
         )
         ws.merge_cells(f"A{row}:E24")
 
@@ -419,11 +415,11 @@ class GeradorPlanilha:
         """
         column_start = 7
         max_rows = 20
-        font_title = Font(bold=True, size=12, color="FFFFFF")
+        font_title = Font(bold=True, size=12, color="FFFFFFFF")
         background_title = PatternFill(
-            start_color="000000", end_color="000000", fill_type="solid"
+            start_color="FF000000", end_color="FF000000", fill_type="solid"
         )
-        font_name = Font(bold=True, size=10, color="000000")
+        font_name = Font(bold=True, size=10, color="FFFFFFFF")
         border_name = Border(
             left=Side(style="thin"),
             right=Side(style="thin"),
@@ -431,37 +427,45 @@ class GeradorPlanilha:
             bottom=Side(style="thin"),
         )
         alignment_name = Alignment(horizontal="left", vertical="center", wrap_text=True)
-        ws.cell(row=max_rows, column=column_start, value="Nome").font = font_title
-        ws.cell(row=max_rows, column=column_start).border = border_name
-        ws.cell(row=max_rows, column=column_start).alignment = alignment_name
-        ws.cell(row=max_rows, column=column_start).fill = background_title
 
-        ws.cell(row=max_rows, column=column_start + 2, value="Telefone").font = (
-            font_title
-        )
-        ws.cell(row=max_rows, column=column_start + 2).border = border_name
-        ws.cell(row=max_rows, column=column_start + 2).alignment = alignment_name
-        ws.cell(row=max_rows, column=column_start + 2).fill = background_title
+        # Cabeçalho "Nome" (a célula é mesclada com a coluna seguinte)
+        ws.cell(row=max_rows, column=column_start, value="Nome")
         ws.merge_cells(
             f"{get_column_letter(column_start)}{max_rows}:{get_column_letter(column_start + 1)}{max_rows}"
         )
+        for col in (column_start, column_start + 1):
+            cell = ws.cell(row=max_rows, column=col)
+            cell.font = font_title
+            cell.border = border_name
+            cell.alignment = alignment_name
+            cell.fill = background_title
 
+        # Cabeçalho "Telefone"
+        cell = ws.cell(row=max_rows, column=column_start + 2, value="Telefone")
+        cell.font = font_title
+        cell.border = border_name
+        cell.alignment = alignment_name
+        cell.fill = background_title
+
+        # Nomes e telefones também com fundo preto e letras brancas
         for idx, nome in enumerate(self.lista_diaconos_contatos.keys()):
             bloco = idx // max_rows
             pos = idx % max_rows
             row = 21 + pos
             column = column_start + 3 * bloco
-            ws.cell(row=row, column=column, value=nome).font = font_name
-            ws.cell(row=row, column=column).border = border_name
-            ws.cell(row=row, column=column).alignment = alignment_name
+            ws.cell(row=row, column=column, value=nome)
             ws.cell(
                 row=row, column=column + 2, value=self.lista_diaconos_contatos[nome]
-            ).font = font_name
-            ws.cell(row=row, column=column + 2).border = border_name
-            ws.cell(row=row, column=column + 2).alignment = alignment_name
+            )
             ws.merge_cells(
                 f"{get_column_letter(column)}{row}:{get_column_letter(column + 1)}{row}"
             )
+            for col in (column, column + 1, column + 2):
+                cell = ws.cell(row=row, column=col)
+                cell.font = font_name
+                cell.border = border_name
+                cell.alignment = alignment_name
+                cell.fill = background_title
 
     def _criar_sheet_trimestre(
         self,
