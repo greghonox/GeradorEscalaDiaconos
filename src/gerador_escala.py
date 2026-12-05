@@ -318,14 +318,17 @@ class GeradorEscalaDiaconos:
             )
         )
 
-        # Sorteia 2 diáconos para oferta (podem ser qualquer um)
+        # Sorteia 2 diáconos para oferta.
+        # Quem está na chave pode ser sorteado para oferta, mas a oferta não pode repetir.
+        ofertas_disponiveis = self.lista_diaconos.copy()
         for _ in range(2):
-            diacono_oferta = self._sortear_diacono(self.lista_diaconos)
+            diacono_oferta = self._sortear_diacono(ofertas_disponiveis)
             self.escala_gerada.append(
                 DiaconoEscala(
                     nome=diacono_oferta, funcao="oferta", dia="sabado", data=data_evento
                 )
             )
+            ofertas_disponiveis = self._remover_diacono(ofertas_disponiveis, diacono_oferta)
 
     def _adicionar_escala_sabado(
         self, diaconos_disponiveis: List[str], evitar_repeticao: bool
@@ -343,22 +346,17 @@ class GeradorEscalaDiaconos:
             DiaconoEscala(nome=diacono_chave, funcao="chave", dia="sabado")
         )
 
-        if evitar_repeticao:
-            diaconos_disponiveis = self._remover_diacono(
-                diaconos_disponiveis, diacono_chave
-            )
-
-        # Sorteia 2 diáconos para oferta
+        # Quem está na chave pode ser sorteado para oferta.
+        # Quem está na oferta não pode ser repetido.
+        ofertas_disponiveis = self.lista_diaconos.copy()
         for _ in range(2):
-            diacono_oferta = self._sortear_diacono(diaconos_disponiveis)
+            diacono_oferta = self._sortear_diacono(ofertas_disponiveis)
             self.escala_gerada.append(
                 DiaconoEscala(nome=diacono_oferta, funcao="oferta", dia="sabado")
             )
-
-            if evitar_repeticao:
-                diaconos_disponiveis = self._remover_diacono(
-                    diaconos_disponiveis, diacono_oferta
-                )
+            ofertas_disponiveis = self._remover_diacono(
+                ofertas_disponiveis, diacono_oferta
+            )
 
     def obter_escala_por_dia(self) -> Dict[str, List[DiaconoEscala]]:
         """
