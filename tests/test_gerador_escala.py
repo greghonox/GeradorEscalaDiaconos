@@ -299,6 +299,45 @@ class TestGeradorEscalaDiaconos:
         ]
         assert set(chaves_sabado[: len(nomes)]) == nomes
 
+    def test_escala_anual_nao_repete_diacono_no_mesmo_dia(self):
+        """Testa que chave e ofertas de um mesmo dia têm pessoas distintas."""
+        diaconos = _diaconos(
+            "Mateus Almeida",
+            "Gregório Honorato",
+            "Danilo Maciel Santos",
+            "Carlos Siebert",
+            "João Batista",
+            "José Botelho",
+            "Elias Gonçalves",
+            "Celso Henrique",
+        )
+
+        for seed in range(1, 31):
+            gerador = GeradorEscalaDiaconos(diaconos, seed=seed)
+            escala = gerador.gerar_escala_anual(2026)
+
+            por_data = defaultdict(list)
+            for diacono in escala:
+                por_data[diacono.data].append(diacono)
+
+            for data_evento, itens in por_data.items():
+                nomes = [item.nome for item in itens]
+                assert len(nomes) == len(set(nomes)), (
+                    f"Seed {seed}, {data_evento}: {nomes}"
+                )
+
+    def test_escala_semanal_nao_repete_diacono_no_mesmo_dia(self):
+        """Testa que a escala semanal não repete pessoas no mesmo dia."""
+        diaconos = _diaconos("João", "Maria", "Pedro")
+
+        for seed in range(1, 31):
+            gerador = GeradorEscalaDiaconos(diaconos, seed=seed)
+            escala = gerador.gerar_escala_semanal(evitar_repeticao=False)
+
+            for dia in ("domingo", "quarta", "sabado"):
+                nomes = [d.nome for d in escala if d.dia == dia]
+                assert len(nomes) == len(set(nomes)), f"Seed {seed}, {dia}: {nomes}"
+
     def test_sementes_diferentes_geram_escalas_distintas(self):
         """Testa que seeds diferentes mudam a ordem inicial das chaves."""
         def chaves_sabado(seed: int) -> list[str]:

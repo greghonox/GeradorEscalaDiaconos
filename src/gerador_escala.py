@@ -69,11 +69,30 @@ class GeradorEscalaDiaconos:
         if not diaconos_disponiveis:
             raise ValueError("Não há diáconos disponíveis para sorteio")
 
-        diacono = random.choice(diaconos_disponiveis)
-        if diacono == self.lista_diaconos[-1]:
-            self._remover_diacono(diaconos_disponiveis, diacono)
-            return self._sortear_diacono(diaconos_disponiveis)
-        return diacono
+        return random.choice(diaconos_disponiveis)
+
+    def _sortear_diacono_sem_repetir(self, nomes_usados: List[str]) -> str:
+        """
+        Sorteia um diácono que ainda não foi usado no mesmo dia.
+
+        Se todos os diáconos já tiverem sido usados, permite a repetição
+        como último recurso (necessário quando há menos diáconos do que
+        funções no dia).
+
+        Args:
+            nomes_usados: Nomes já escalados no dia
+
+        Returns:
+            Nome do diácono sorteado
+        """
+        diaconos_disponiveis = [
+            nome for nome in self.lista_diaconos if nome not in nomes_usados
+        ]
+
+        if not diaconos_disponiveis:
+            diaconos_disponiveis = self.lista_diaconos.copy()
+
+        return self._sortear_diacono(diaconos_disponiveis)
 
     def _remover_diacono(self, lista: List[str], nome: str) -> List[str]:
         """
@@ -287,9 +306,18 @@ class GeradorEscalaDiaconos:
             diaconos_disponiveis = self._remover_diacono(
                 diaconos_disponiveis, diacono_chave
             )
+            candidatos_oferta = diaconos_disponiveis
+        else:
+            # Mesmo sem evitar repetição entre dias, a oferta não pode
+            # ser a mesma pessoa da chave no mesmo dia.
+            candidatos_oferta = [
+                nome for nome in diaconos_disponiveis if nome != diacono_chave
+            ]
+            if not candidatos_oferta:
+                candidatos_oferta = diaconos_disponiveis
 
         # Sorteia diácono para oferta
-        diacono_oferta = self._sortear_diacono(diaconos_disponiveis)
+        diacono_oferta = self._sortear_diacono(candidatos_oferta)
         self.escala_gerada.append(
             DiaconoEscala(nome=diacono_oferta, funcao="oferta", dia=dia)
         )
@@ -318,9 +346,12 @@ class GeradorEscalaDiaconos:
             )
         )
 
-        # Sorteia 2 diáconos para oferta (podem ser qualquer um)
+        # Sorteia 2 diáconos para oferta, sem repetir a chave nem a
+        # outra oferta do mesmo dia
+        nomes_usados = [diacono_chave]
         for _ in range(2):
-            diacono_oferta = self._sortear_diacono(self.lista_diaconos)
+            diacono_oferta = self._sortear_diacono_sem_repetir(nomes_usados)
+            nomes_usados.append(diacono_oferta)
             self.escala_gerada.append(
                 DiaconoEscala(
                     nome=diacono_oferta, funcao="oferta", dia="sabado", data=data_evento
@@ -348,9 +379,23 @@ class GeradorEscalaDiaconos:
                 diaconos_disponiveis, diacono_chave
             )
 
-        # Sorteia 2 diáconos para oferta
+        # Sorteia 2 diáconos para oferta, sem repetir a chave nem a
+        # outra oferta do mesmo dia
+        nomes_usados = [diacono_chave]
         for _ in range(2):
-            diacono_oferta = self._sortear_diacono(diaconos_disponiveis)
+            if evitar_repeticao:
+                candidatos_oferta = diaconos_disponiveis
+            else:
+                candidatos_oferta = [
+                    nome
+                    for nome in diaconos_disponiveis
+                    if nome not in nomes_usados
+                ]
+                if not candidatos_oferta:
+                    candidatos_oferta = diaconos_disponiveis
+
+            diacono_oferta = self._sortear_diacono(candidatos_oferta)
+            nomes_usados.append(diacono_oferta)
             self.escala_gerada.append(
                 DiaconoEscala(nome=diacono_oferta, funcao="oferta", dia="sabado")
             )
